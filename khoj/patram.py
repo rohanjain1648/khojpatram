@@ -58,12 +58,18 @@ class Patram:
         if self.hf is None:
             self.proc = AutoProcessor.from_pretrained(MODEL, trust_remote_code=True)
             self.hf = AutoModelForImageTextToText.from_pretrained(MODEL, trust_remote_code=True, torch_dtype=torch.bfloat16, device_map="cuda").eval()
-        out = []
-        for j in jobs:
-            msg = [{"role": "user", "content": [{"type": "image"} for _ in j["images"]] + [{"type": "text", "text": j["prompt"]}]}]
-            text = self.proc.tokenizer.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
-            x = self.proc(text=text, return_tensors="pt", **({"images": j["images"]} if j["images"] else {})).to("cuda")
+            self.proc.tokenizer.padding_side = "left"
+            if self.proc.tokenizer.pad_token is None:
+                self.proc.tokenizer.pad_token = self.proc.tokenizer.eos_token
+        out, order = [None] * len(jobs), sorted(range(len(jobs)), key=lambda i: (len(jobs[i]["images"]), len(jobs[i]["prompt"])))
+        for s in range(0, len(order), self.batch):
+            part = [jobs[i] for i in order[s:s + self.batch]]
+            text = [self.proc.tokenizer.apply_chat_template([{"role": "user", "content": [{"type": "image"} for _ in j["images"]] + [{"type": "text", "text": j["prompt"]}]}], tokenize=False, add_generation_prompt=True) for j in part]
+            images = [i for j in part for i in j["images"]]
+            x = self.proc(text=text, return_tensors="pt", padding=True, **({"images": images} if images else {})).to("cuda")
+            n = max(j["max_tokens"] for j in part)
             with torch.inference_mode():
-                y = self.hf.generate(**x, max_new_tokens=j["max_tokens"], do_sample=False)[:, x["input_ids"].shape[1]:]
-            out.append((self.proc.post_process_image_text_to_text(y)[0].strip(), y.shape[1] >= j["max_tokens"]))
+                y = self.hf.generate(**x, max_new_tokens=n, do_sample=False)[:, x["input_ids"].shape[1]:]
+            for i, t, ids in zip(order[s:s + self.batch], self.proc.post_process_image_text_to_text(y), y):
+                out[i] = (t.strip(), len(ids) >= n and ids[-1].item() not in (self.proc.tokenizer.eos_token_id, self.proc.tokenizer.pad_token_id))
         return out
