@@ -6,6 +6,20 @@ BharatGen Patram Innovision Hackathon, Track 2 (Read, then retrieve).
 
 Reports hide their answers in tables, charts and scanned pages. KhojPatram lets you ask one question, in English or Hindi, across several PDFs. It returns a short answer with the document and page, or says "Not found".
 
+## Results so far
+
+This is search only, with the text stored in the PDF as the reader (our baseline). Each cell is how many of the 38 questions with a known page had that page in the top 3.
+
+| Search | English questions | Hindi questions |
+|---|---|---|
+| Keyword (BM25) | 25 | 5 |
+| Meaning (multilingual-e5-small) | 24 | 23 |
+| Both combined | 26 | 18 |
+
+- **Finding:** for Hindi questions over English documents, adding keyword search to meaning search made results worse (23 down to 18). In English the three setups are too close to call on 38 questions.
+- **Not finished:** the Patram 1.5 model server failed while starting on our cloud GPU, so Patram has not been scored and we claim no Patram results.
+- An AI assistant wrote the Hindi questions, and no native speaker has checked them.
+
 ## How it works
 
 1. **Read.** Patram 1.5 looks at each page image once and writes Markdown.

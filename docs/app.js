@@ -306,7 +306,7 @@ function drawPages(question, rec, pages, waiting) {
               "div",
               { class: "found" },
               el("h3", { lang: langOf(titleOf(p.doc)) }, titleOf(p.doc)),
-              snippet(state.chunks[p.chunk].text, wanted),
+              snippet(state.chunks[p.chunk].show || state.chunks[p.chunk].text, wanted),
               el("p", { class: "found-foot" }, pageLink(p.doc, p.page, `Open page ${p.page} in the PDF`), cited.has(`${p.doc}|${p.page}`) ? el("span", { class: "tag" }, "Cited in the recorded answer") : null)
             )
           );

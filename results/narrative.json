@@ -1,0 +1,37 @@
+{
+ "title": "KhojPatram: ask your documents, get the page",
+ "one_liner": "One question, in English or Hindi, across several PDFs. A short answer with its page, or “Not found”.",
+ "headline": "For Hindi questions over English documents, keyword search does harm. Adding it to meaning search cut the questions with the right page in the top 3 from 23 to 18 of 38.",
+ "problem": "Reports keep their answers in tables, charts and scanned pages. Plain text extraction loses that structure, so search returns the wrong page and nobody can check the answer. Many people also want to ask in an Indian language about documents written in English.",
+ "approach": [
+  "Patram 1.5 reads each page image and writes Markdown.",
+  "The text is split so that tables stay whole and keep their header row and page number.",
+  "Keyword search and multilingual meaning search each rank the pages, and the two rankings are combined.",
+  "Patram looks at the images of the top 3 pages again and answers with a page number.",
+  "An evidence check turns unsupported answers into “Not found”."
+ ],
+ "findings": [
+  {"slide": "retrieval", "title": "In English, combined search is slightly ahead", "text": "Baseline reader: the text stored in the PDF. Combining keyword and meaning search put the right page in the top 3 for 26 of 38 questions. Keyword search alone found 25 and meaning search alone found 24. Gaps this small could be chance."},
+  {"slide": "hindi", "title": "In Hindi, meaning search works better alone", "text": "For the same questions in Hindi, keyword search found the page for 5 of 38 and meaning search for 23. Combining them dropped the count to 18. The likely reason is that Hindi words rarely appear in English pages."}
+ ],
+ "failures": [
+  {"title": "Patram 1.5 is not scored yet", "text": "The model server failed while starting on our cloud graphics card, so the Patram reading and answering run had not finished when we submitted. We claim no Patram scores."},
+  {"title": "Many pages are still missed", "text": "The best setup here missed the right page for 12 of 38 English questions."},
+  {"title": "The test is small", "text": "It has 4 documents and 38 questions with a known page. An AI assistant wrote the Hindi questions, and no native speaker has checked them."}
+ ],
+ "next_steps": [
+  "Finish the Patram 1.5 run and publish its scores next to this baseline.",
+  "Use meaning search alone when the question and the documents are in different languages.",
+  "Add the Tesseract comparison, more documents and more Indian languages."
+ ],
+ "links": {"repo": "https://github.com/rohanjain1648/khojpatram", "demo": "https://rohanjain1648.github.io/khojpatram/", "video": "https://rohanjain1648.github.io/khojpatram/demo.mp4"},
+ "video_script": [
+  {"slide": "title", "say": "This is KhojPatram. You ask one question, in English or Hindi, across several PDFs. It is built to give a short answer with its page, or to say not found."},
+  {"slide": "problem", "say": "Reports keep their answers in tables, charts and scanned pages. Plain text extraction loses that structure. Search then returns the wrong page, and nobody can check the answer."},
+  {"slide": "approach", "say": "Patram one point five reads each page image and writes Markdown. We keep tables whole, with their headers and page numbers. Keyword search and meaning search each rank the pages, and we combine the rankings. Patram then looks at the top three page images again and answers with a page. A final check turns unsupported answers into not found."},
+  {"slide": "retrieval", "say": "We tested search on a public benchmark, with four documents and thirty eight questions that have a known page. The baseline reader is the text stored in the PDF. In English, combined search put the right page in the top three for twenty six of thirty eight questions."},
+  {"slide": "hindi", "say": "Hindi gave us our main finding. Meaning search alone found the page for twenty three questions. Keyword search found only five. Combining them made things worse, at eighteen. So for Hindi questions over English documents, leave keyword search out."},
+  {"slide": "failures", "say": "One big part is unfinished. The Patram model server failed while starting on our cloud graphics card, so we have no Patram scores to report yet, and we claim none."},
+  {"slide": "close", "say": "The code and the evaluation script are public. The next step is to finish the Patram run and publish its scores beside this baseline."}
+ ]
+}
