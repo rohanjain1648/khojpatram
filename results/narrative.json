@@ -24,7 +24,7 @@
   "Use meaning search alone when the question and the documents are in different languages.",
   "Add the Tesseract comparison, more documents and more Indian languages."
  ],
- "links": {"repo": "https://github.com/rohanjain1648/khojpatram", "demo": "https://rohanjain1648.github.io/khojpatram/", "video": "https://rohanjain1648.github.io/khojpatram/demo.mp4"},
+ "links": {"repo": "https://github.com/rohanjain1648/khojpatram", "demo": "https://rohanjain1648.github.io/khojpatram/", "video": "https://youtu.be/wlag39ehw8g"},
  "video_script": [
   {"slide": "title", "say": "This is KhojPatram. You ask one question, in English or Hindi, across several PDFs. It is built to give a short answer with its page, or to say not found."},
   {"slide": "problem", "say": "Reports keep their answers in tables, charts and scanned pages. Plain text extraction loses that structure. Search then returns the wrong page, and nobody can check the answer."},

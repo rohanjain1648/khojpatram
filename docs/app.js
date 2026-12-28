@@ -3,7 +3,7 @@ const LINKS = {
   repo: "https://github.com/rohanjain1648/khojpatram", // empty: worked out from the GitHub Pages address
   colab: "https://colab.research.google.com/github/rohanjain1648/khojpatram/blob/main/notebook/khojpatram_colab.ipynb",
   writeup: "writeup.pdf", // files next to this page stay hidden until they are published
-  video: "demo.mp4",
+  video: "https://youtu.be/wlag39ehw8g",
 };
 
 const INDEX_URL = "data/index.json";

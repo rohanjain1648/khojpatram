@@ -4,6 +4,8 @@
 
 BharatGen Patram Innovision Hackathon, Track 2 (Read, then retrieve).
 
+[Video](https://youtu.be/wlag39ehw8g) · [Demo](https://rohanjain1648.github.io/khojpatram/) · [Write-up](https://rohanjain1648.github.io/khojpatram/writeup.pdf)
+
 Reports hide their answers in tables, charts and scanned pages. KhojPatram lets you ask one question, in English or Hindi, across several PDFs. It returns a short answer with the document and page, or says "Not found".
 
 ## Results so far
