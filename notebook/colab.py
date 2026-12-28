@@ -45,7 +45,7 @@ if not up():
         time.sleep(3)
     print(f"server up {time.time() - t:.0f}s", flush=True)
 from google.colab import files
-for stage in ("core", "formats"):
+for stage in ("core", "more", "formats"):
     p = subprocess.Popen(f"cd {W}/r && git pull -q; PATRAM_URL=http://localhost:8000/v1 {W}/v/bin/python -u eval/gpu_run.py {stage}", shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     for line in p.stdout:
         print(line, end="", flush=True)
