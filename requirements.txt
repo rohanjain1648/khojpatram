@@ -1,0 +1,9 @@
+pymupdf
+pyarrow
+numpy
+onnxruntime
+tokenizers
+huggingface_hub
+pillow
+requests
+pytesseract
