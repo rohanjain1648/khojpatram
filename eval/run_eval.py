@@ -1,6 +1,7 @@
 """One script, all results. Scores the recorded Patram 1.5 outputs in results/ (no GPU needed) and writes results/results.json.
 
     python eval/run_eval.py            score the recorded outputs
+    python eval/run_eval.py --quick    main chunking only, a few seconds
     python eval/gpu_run.py             regenerate every output on a GPU first, then score
 """
 import json
@@ -49,7 +50,7 @@ def main():
         r = rows(f"readings/{reader}.jsonl")
         if r is None:
             continue
-        for how in ("page", "fixed", "block", "row"):
+        for how in (("block",) if "--quick" in sys.argv else ("page", "fixed", "block", "row")):
             if how == "row" and reader in ("pdf_text", "tesseract"):
                 continue
             ix = Index(r, how, emb)

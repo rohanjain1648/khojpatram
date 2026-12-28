@@ -1,8 +1,9 @@
 """Everything that needs the GPU, most important first. Each stage is saved as soon as it finishes.
 
-    PATRAM_URL=http://localhost:8000/v1 python eval/gpu_run.py [core|formats]     (without PATRAM_URL the weights load in-process)
+    PATRAM_URL=http://localhost:8000/v1 python eval/gpu_run.py [core|more|formats]     (without PATRAM_URL the weights load in-process)
 
-core    = Markdown reading, both baselines and every answer configuration
+core    = Markdown reading, both baselines, English answers and the evidence check
+more    = Hindi questions, evidence check on text answers, and the gold-page upper bound
 formats = HTML, JSON and cropped readings, used for the retrieval comparison only
 """
 import json
@@ -88,7 +89,7 @@ def verify(p, name, qs, field, rows):
     save(f"answers/{name}.jsonl", out)
 
 
-def record(secs, pages, p):
+def record(secs, pages, p, *flags):
     """Keep the hardware and timing of every stage next to the results."""
     import subprocess
     path = os.path.join(RES, "run.json")
@@ -100,10 +101,10 @@ def record(secs, pages, p):
     with open(path, "w", encoding="utf8") as f:
         json.dump({"gpu": gpu, "seconds": {**old.get("seconds", {}), **secs}, "pages": len(pages), "date": time.strftime("%Y-%m-%d"), "backend": "vllm" if p.url else "transformers"}, f, indent=1)
     say("stage finished, scoring")
-    subprocess.run([sys.executable, os.path.join(ROOT, "eval", "run_eval.py")])
+    subprocess.run([sys.executable, os.path.join(ROOT, "eval", "run_eval.py"), *flags])
 
 
-def core():
+def setup():
     global EMB
     EMB = Embedder()
     qs = questions()
@@ -112,26 +113,35 @@ def core():
     seen = {d: 0 for d in DOCS}
     for q in qs:
         q["hi"] = hi[q["doc"]][seen[q["doc"]]]; seen[q["doc"]] += 1
-    pages = all_pages()
+    return qs, all_pages()
+
+
+def core():
+    qs, pages = setup()
     images = {k: render(*k) for k in pages}
     say(len(pages), "pages,", len(qs), "questions")
     cpu = threading.Thread(target=cpu_readers, args=(pages, images)); cpu.start()
     p = Patram()
     secs = {"patram_md": read(p, "patram_md", pages, images)}
     md = load("patram_md")
-    text_en = ask(p, "patram_text_en", qs, "question", md, look=False)
-    look_en = ask(p, "patram_look_en", qs, "question", md, look=True)
-    verify(p, "patram_look_verify_en", qs, "question", look_en)
-    look_hi = ask(p, "patram_look_hi", qs, "hi", md, look=True)
-    verify(p, "patram_look_verify_hi", qs, "hi", look_hi)
+    ask(p, "patram_text_en", qs, "question", md, look=False)
+    verify(p, "patram_look_verify_en", qs, "question", ask(p, "patram_look_en", qs, "question", md, look=True))
     cpu.join()
     ask(p, "pdf_text_en", qs, "question", load("pdf_text"), look=False)
     ask(p, "tesseract_text_en", qs, "question", load("tesseract"), look=False)
-    verify(p, "patram_text_verify_en", qs, "question", text_en)
+    record(secs, pages, p, "--quick")
+
+
+def more():
+    qs, pages = setup()
+    p, md = Patram(), load("patram_md")
+    verify(p, "patram_look_verify_hi", qs, "hi", ask(p, "patram_look_hi", qs, "hi", md, look=True))
+    ask(p, "pdf_text_hi", qs, "hi", load("pdf_text"), look=False)
+    with open(os.path.join(RES, "answers", "patram_text_en.jsonl"), encoding="utf8") as f:
+        verify(p, "patram_text_verify_en", qs, "question", [json.loads(x) for x in f])
     gold = [q for q in qs if q["pages"] and q["answer"] != "Not answerable"]
     ask(p, "oracle_look_en", gold, "question", md, look=True, hits=[[{"doc": q["doc"], "page": n} for n in q["pages"][:5]] for q in gold])
-    ask(p, "pdf_text_hi", qs, "hi", load("pdf_text"), look=False)
-    record(secs, pages, p)
+    record({}, pages, p, "--quick")
 
 
 def formats():
@@ -156,5 +166,7 @@ if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
     if which in ("core", "all"):
         core()
+    if which in ("more", "all"):
+        more()
     if which in ("formats", "all"):
         formats()
