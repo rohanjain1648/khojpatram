@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KhojPatram: ask your documents in English or Hindi</title>
+<meta name="description" content="Ask a question in English or Hindi across several documents. Get the page that answers it, or a clear Not found.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 3h13l6 6v20H7z' fill='%23fff' stroke='%2308633f' stroke-width='2.5'/%3E%3Cpath d='M12 15h9M12 20h9' stroke='%2308633f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#q">Skip to the question box</a>
+
+<header class="top">
+  <a class="mark" href="./">KhojPatram <span lang="hi">खोज पत्रम्</span></a>
+  <nav id="links" aria-label="Project links"></nav>
+</header>
+
+<main>
+  <div class="desk">
+    <h1>Ask the documents. Get&nbsp;the&nbsp;page.</h1>
+    <p class="lede">Ask in English or Hindi. You get the page that answers it, or a plain “Not found”.</p>
+
+    <form id="ask">
+      <label for="q">Your question</label>
+      <textarea id="q" name="q" rows="2" autocomplete="off" enterkeyhint="search" placeholder="अपना सवाल यहाँ लिखें, or type it in English"></textarea>
+      <div class="form-row">
+        <button type="submit" class="go">Find the page</button>
+        <div id="mode" class="mode"></div>
+      </div>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite">Opening the documents…</p>
+
+    <section id="answer" class="answer" aria-labelledby="answer-h" hidden></section>
+    <section id="pages" class="pages" aria-labelledby="pages-h" hidden></section>
+    <section id="samples" class="samples" aria-labelledby="samples-h" hidden></section>
+  </div>
+
+  <aside id="shelf" class="shelf" aria-labelledby="shelf-h" hidden>
+    <h2 id="shelf-h">On the shelf</h2>
+    <p id="shelf-note" class="quiet"></p>
+    <ul id="shelf-list"></ul>
+  </aside>
+</main>
+
+<footer>
+  <p id="about">The search runs inside your browser, so your question is not sent to a server. This page has no GPU and does not run Patram. The answers it shows were recorded earlier.</p>
+</footer>
+
+<noscript><p class="noscript">This page needs JavaScript to search the documents.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
