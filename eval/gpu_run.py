@@ -1,6 +1,9 @@
 """Everything that needs the GPU, most important first. Each stage is saved as soon as it finishes.
 
-    PATRAM_URL=http://localhost:8000/v1 python eval/gpu_run.py     (or without PATRAM_URL to load the weights in-process)
+    PATRAM_URL=http://localhost:8000/v1 python eval/gpu_run.py [core|formats]     (without PATRAM_URL the weights load in-process)
+
+core    = Markdown reading, both baselines and every answer configuration
+formats = HTML, JSON and cropped readings, used for the retrieval comparison only
 """
 import json
 import os
@@ -85,7 +88,23 @@ def verify(p, name, qs, field, rows):
     save(f"answers/{name}.jsonl", out)
 
 
-if __name__ == "__main__":
+def record(secs, pages, p):
+    """Keep the hardware and timing of every stage next to the results."""
+    import subprocess
+    path = os.path.join(RES, "run.json")
+    old = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf8") as f:
+            old = json.load(f)
+    gpu = subprocess.run("nvidia-smi --query-gpu=name --format=csv,noheader", shell=True, capture_output=True, text=True).stdout.strip()
+    with open(path, "w", encoding="utf8") as f:
+        json.dump({"gpu": gpu, "seconds": {**old.get("seconds", {}), **secs}, "pages": len(pages), "date": time.strftime("%Y-%m-%d"), "backend": "vllm" if p.url else "transformers"}, f, indent=1)
+    say("stage finished, scoring")
+    subprocess.run([sys.executable, os.path.join(ROOT, "eval", "run_eval.py")])
+
+
+def core():
+    global EMB
     EMB = Embedder()
     qs = questions()
     with open(os.path.join(ROOT, "eval", "questions_hi.json"), encoding="utf8") as f:
@@ -112,6 +131,13 @@ if __name__ == "__main__":
     gold = [q for q in qs if q["pages"] and q["answer"] != "Not answerable"]
     ask(p, "oracle_look_en", gold, "question", md, look=True, hits=[[{"doc": q["doc"], "page": n} for n in q["pages"][:5]] for q in gold])
     ask(p, "pdf_text_hi", qs, "hi", load("pdf_text"), look=False)
+    record(secs, pages, p)
+
+
+def formats():
+    pages = all_pages()
+    images = {k: render(*k) for k in pages}
+    p, secs = Patram(), {}
     for kind in ("patram_html", "patram_json"):
         secs[kind] = read(p, kind, pages, images)
     halves, keys = {}, []
@@ -123,9 +149,12 @@ if __name__ == "__main__":
     out = p.generate([{"prompt": READ["patram_md"], "images": [halves[k]], "max_tokens": 4096} for k in keys])
     secs["patram_md_crop"] = time.time() - t
     save("readings/patram_md_crop.jsonl", [{"doc": d, "page": n, "text": out[2 * i] + "\n\n" + out[2 * i + 1], "truncated": p.truncated[2 * i] or p.truncated[2 * i + 1]} for i, (d, n) in enumerate(pages)])
-    import subprocess
-    gpu = subprocess.run("nvidia-smi --query-gpu=name --format=csv,noheader", shell=True, capture_output=True, text=True).stdout.strip()
-    with open(os.path.join(RES, "run.json"), "w", encoding="utf8") as f:
-        json.dump({"gpu": gpu, "seconds": secs, "pages": len(pages), "date": time.strftime("%Y-%m-%d"), "backend": "vllm" if p.url else "transformers"}, f, indent=1)
-    say("all GPU stages finished")
-    subprocess.run([sys.executable, os.path.join(ROOT, "eval", "run_eval.py")])
+    record(secs, pages, p)
+
+
+if __name__ == "__main__":
+    which = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if which in ("core", "all"):
+        core()
+    if which in ("formats", "all"):
+        formats()

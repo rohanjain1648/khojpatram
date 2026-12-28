@@ -29,7 +29,8 @@ If both are yes reply SUPPORTED. Otherwise reply UNSUPPORTED. Reply with that on
 def _listing(hits, texts=None):
     out = []
     for i, h in enumerate(hits, 1):
-        out.append(f"[{i}] {DOCS.get(h["doc"]) or os.path.basename(h["doc"])}, page {h['page']}")
+        title = DOCS.get(h["doc"]) or os.path.basename(h["doc"])
+        out.append(f"[{i}] {title}, page {h['page']}")
         if texts is not None:
             out.append(texts[(h["doc"], h["page"])][:6000] + "\n")
     return "\n".join(out)

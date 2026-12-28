@@ -44,9 +44,10 @@ if not up():
             print(open(f"{W}/serve.log").read()[-6000:]); raise SystemExit("server stopped")
         time.sleep(3)
     print(f"server up {time.time() - t:.0f}s", flush=True)
-p = subprocess.Popen(f"cd {W}/r && git pull -q; PATRAM_URL=http://localhost:8000/v1 {W}/v/bin/python -u eval/gpu_run.py", shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-for line in p.stdout:
-    print(line, end="", flush=True)
-subprocess.run(f"cd {W}/r && zip -qr {W}/khoj_results.zip results", shell=True)
 from google.colab import files
-files.download(f"{W}/khoj_results.zip")
+for stage in ("core", "formats"):
+    p = subprocess.Popen(f"cd {W}/r && git pull -q; PATRAM_URL=http://localhost:8000/v1 {W}/v/bin/python -u eval/gpu_run.py {stage}", shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in p.stdout:
+        print(line, end="", flush=True)
+    subprocess.run(f"cd {W}/r && zip -qr {W}/khoj_{stage}.zip results", shell=True)
+    files.download(f"{W}/khoj_{stage}.zip")
