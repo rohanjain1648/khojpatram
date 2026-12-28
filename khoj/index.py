@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 from .chunk import chunk
-from .corpus import DATA
+from .corpus import ROOT
 
 EMBED_MODEL = "Xenova/multilingual-e5-small"
 _TOK = re.compile(r"[^\W_]+", re.U)
@@ -21,8 +21,11 @@ def tokens(s):
 class Embedder:
     """multilingual-e5-small, int8 ONNX, CPU. Vectors are cached on disk by text hash."""
     def __init__(self):
-        self.sess, self.path = None, os.path.join(DATA, "embed_cache.npz")
-        self.cache = dict(np.load(self.path)) if os.path.exists(self.path) else {}
+        self.sess, self.path = None, os.path.join(ROOT, "results", "embed_cache.npz")
+        self.cache = {}
+        if os.path.exists(self.path):
+            with np.load(self.path) as z:
+                self.cache = dict(zip(z["keys"].tolist(), z["vecs"].astype(np.float32)))
 
     def _load(self):
         import onnxruntime as ort
@@ -48,7 +51,8 @@ class Embedder:
             for (k, _), x in zip(todo[i:i + 16], v):
                 self.cache[k] = x.astype(np.float32)
         if todo:
-            os.makedirs(DATA, exist_ok=True); np.savez(self.path, **self.cache)
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            np.savez_compressed(self.path, keys=np.array(list(self.cache)), vecs=np.stack(list(self.cache.values())).astype(np.float16))
         return np.stack([self.cache[k] for k in keys])
 
 

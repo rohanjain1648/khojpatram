@@ -1,5 +1,6 @@
 """Benchmark corpus: four MMLongBench-Doc PDFs searched together as one collection."""
 import ast
+import functools
 import os
 import urllib.parse
 import urllib.request
@@ -52,6 +53,7 @@ def questions():
     return out
 
 
+@functools.lru_cache(maxsize=400)
 def render(doc, page, max_side=1600):
     """Render one page (1-based) as a PIL image."""
     import pymupdf
