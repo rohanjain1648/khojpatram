@@ -1,5 +1,6 @@
 """Answer a question from retrieved pages with Patram 1.5: cite the page, or say 'Not found'."""
 import json
+import os
 import re
 
 from .corpus import DOCS, render
@@ -28,7 +29,7 @@ If both are yes reply SUPPORTED. Otherwise reply UNSUPPORTED. Reply with that on
 def _listing(hits, texts=None):
     out = []
     for i, h in enumerate(hits, 1):
-        out.append(f"[{i}] {DOCS.get(h['doc'], h['doc'])}, page {h['page']}")
+        out.append(f"[{i}] {DOCS.get(h["doc"]) or os.path.basename(h["doc"])}, page {h['page']}")
         if texts is not None:
             out.append(texts[(h["doc"], h["page"])][:6000] + "\n")
     return "\n".join(out)
