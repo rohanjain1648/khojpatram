@@ -372,7 +372,7 @@ def st_answer(c, t, d, dx):
     blit(c, panel(530, 330, 20, DARK, 245, MUTE), 684 + dx, 206 + 40 * (1 - k), k); blit(c, text('or "Not found"', 34, INK), 716 + dx, 226 + 40 * (1 - k), k)
     blit(c, para("When no page supports an answer, it says so instead of guessing.", 26, MUTE, 460), 716 + dx, 290 + 40 * (1 - k), k)
 
-STEPS = {"page": (st_page, "Every page becomes an image"), "read": (st_read, "Patram 1.5 reads it"), "chunk": (st_chunk, "Chunks keep tables whole"), "search": (st_search, "Two searches, one ranking"),
+STEPS = {"page": (st_page, "Every page becomes an image"), "read": (st_read, "Patram 1.5 reads it"), "chunk": (st_chunk, "Chunks keep table headers"), "search": (st_search, "Two searches, one ranking"),
          "top": (st_top, "The best pages rise"), "look": (st_look, "Patram looks again"), "check": (st_check, "The evidence check"), "answer": (st_answer, "A cited answer, or none")}
 
 def s_approach(t, d):
@@ -654,7 +654,7 @@ def main():
             e = en[(pair["reader"], pair.get("chunk"), pair.get("retriever"))]; x["hi"] = {"rows": [{"label": "asked in English", "v": e["r3"], "hi": False}, {"label": "asked in Hindi", "v": pair["r3"], "hi": True}], "note": f"An evidence page is in the top 3. {pretty(pair['reader'])}, {pair.get('retriever')} search, {pair.get('n')} questions."}
     q = sorted([r for r in res.get("qa", []) if r.get("lang", "en") == "en" and r.get("acc") is not None], key=lambda r: -r["acc"])[:6]
     if q:
-        x["qa"] = {"rows": [{"label": (r.get("label") or pretty(r["config"]))[:34], "v": r["acc"], "ci": r.get("acc_ci")} for r in q], "sub": "Benchmark score over answerable and unanswerable questions", "note": f"{q[0].get('n')} MMLongBench-Doc questions, official scoring rules, no AI judge. Lines show 95% intervals."}
+        x["qa"] = {"rows": [{"label": (r.get("label") or pretty(r["config"]))[:34], "v": r["acc"], "ci": r.get("acc_ci")} for r in q], "sub": "Benchmark score over answerable and unanswerable questions", "note": f"{q[0].get('n')} MMLongBench-Doc questions, scored by rules that follow the benchmark's script, no AI judge. Lines show 95% intervals."}
     x["fails"] = [{"title": f.get("title", ""), "text": f.get("text", "")} for f in nar.get("failures", [])][:3]
     ans = [r for r in load(a.answers, []) if r.get("correct") and r.get("found") and any(p.get("doc") == G and p.get("page") == 8 for p in r.get("pages", [])) and re.search("bankers|बैंकर", r.get("question", ""))]
     if ans:
@@ -665,7 +665,10 @@ def main():
         x["md"] = [l[:66] for l in strip_fence(hero).splitlines() if l.strip()][:17]; x["chunks"] = chunk(hero, "block")[:3]
         try:
             from khoj.index import Embedder, Index
-            x["top"] = [[h["doc"], h["page"]] for h in Index(rd, "block", Embedder()).search(Q_HI, "hybrid", 3)]
+            emb = Embedder()
+            if mock:
+                emb.path = os.path.join(tmp, "embed.npz")  # test vectors never touch the repository
+            x["top"] = [[h["doc"], h["page"]] for h in Index(rd, "block", emb).search(Q_HI, "hybrid", 3)]
         except Exception as e:
             print("live search skipped:", e)
     import pymupdf
@@ -675,7 +678,7 @@ def main():
     links = nar.get("links", {}); x["links"] = [(k, re.sub(r"^https?://", "", links[k]).rstrip("/")) for k in ("repo", "demo") if links.get(k)]
     # narration
     has_check = any(re.search("verif|check", r.get("config", "") + str(r.get("label", ""))) for r in res.get("qa", [])) or not res.get("qa")
-    steps = [("page", "First, every page becomes an image."), ("read", "Patram 1.5 reads that image and writes Markdown: headings, lists, tables and charts."), ("chunk", "We cut it into chunks that keep each table whole, and remember the page."), ("search", "Two searches run together: one for exact words, one for meaning across languages."),
+    steps = [("page", "First, every page becomes an image."), ("read", "Patram 1.5 reads that image and writes Markdown: headings, lists, tables and charts."), ("chunk", "We cut it into chunks that keep table rows under their headers, and remember the page."), ("search", "Two searches run together: one for exact words, one for meaning across languages."),
              ("top", "Their rankings are fused, and the best pages rise to the top."), ("look", "Then Patram looks again, at the page image itself."), ("check", "A second pass checks the evidence: does this page really support the answer?"), ("answer", "Only then do you get an answer with its page. If nothing supports one, it says: not found.")]
     steps = [s for s in steps if s[0] != "check" or has_check]
     d = {"title": "A pile of reports, and one question, typed in Hindi: who are this company's bankers? This is Khoj Patram. It reads the page, retrieves it, and looks again.",
