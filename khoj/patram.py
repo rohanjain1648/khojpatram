@@ -7,11 +7,13 @@ from concurrent.futures import ThreadPoolExecutor
 
 MODEL = os.environ.get("PATRAM_MODEL", "bharatgenai/Patram1.5-7B")
 
+# Patram's own trained prompt templates (examples/hf_examples.py in the model repository).
 READ = {
-    "patram_md": "Convert this document page to Markdown. Keep the reading order, headings and lists. Write every table as a Markdown table. For each chart, write its title and a Markdown table of its labels and values. Output only the Markdown.",
-    "patram_html": "Convert this document page to HTML. Keep the reading order, headings and lists. Write every table and every chart's data as an HTML table. Output only the HTML.",
-    "patram_json": "Convert this document page to JSON: a list of blocks in reading order, each with \"type\" (heading, text, table or chart) and \"content\". For tables and charts, content is a list of rows and the first row holds the column names. Output only the JSON.",
+    "patram_md": "Parse this document to Markdown.",
+    "patram_html": "Parse this document page to HTML code.",
+    "patram_json": "Parse this document to JSON.",
 }
+SERVED = os.environ.get("PATRAM_SERVED", "patram")  # name given to `vllm serve --served-model-name`
 
 
 def _data_url(img):
@@ -26,7 +28,8 @@ class Patram:
     def generate(self, jobs, log=True):
         """jobs: [{'prompt','images':[PIL],'max_tokens'}] -> list of strings (greedy decoding)."""
         t = time.time()
-        out = self._vllm(jobs) if self.url else self._hf(jobs)
+        pairs = self._vllm(jobs) if self.url else self._hf(jobs)
+        out, self.truncated = [p[0] for p in pairs], [p[1] for p in pairs]
         if log:
             print(f"  {len(jobs)} calls in {time.time() - t:.0f}s", flush=True)
         return out
@@ -36,12 +39,13 @@ class Patram:
 
         def one(j):
             content = [{"type": "image_url", "image_url": {"url": _data_url(i)}} for i in j["images"]] + [{"type": "text", "text": j["prompt"]}]
-            body = {"model": MODEL, "messages": [{"role": "user", "content": content}], "temperature": 0, "max_tokens": j["max_tokens"]}
+            body = {"model": SERVED, "messages": [{"role": "user", "content": content}], "temperature": 0, "max_tokens": j["max_tokens"]}
             for k in range(3):
                 try:
                     r = requests.post(self.url.rstrip("/") + "/chat/completions", json=body, timeout=300)
                     r.raise_for_status()
-                    return r.json()["choices"][0]["message"]["content"] or ""
+                    c = r.json()["choices"][0]
+                    return (c["message"]["content"] or "", c.get("finish_reason") == "length")
                 except requests.RequestException as e:
                     err = f"{e} {getattr(getattr(e, 'response', None), 'text', '')[:300]}"; time.sleep(1 + k)
             raise RuntimeError("Patram call failed: " + err)
@@ -53,12 +57,13 @@ class Patram:
         from transformers import AutoModelForImageTextToText, AutoProcessor
         if self.hf is None:
             self.proc = AutoProcessor.from_pretrained(MODEL, trust_remote_code=True)
-            self.hf = AutoModelForImageTextToText.from_pretrained(MODEL, trust_remote_code=True, dtype=torch.bfloat16, device_map="cuda").eval()
+            self.hf = AutoModelForImageTextToText.from_pretrained(MODEL, trust_remote_code=True, torch_dtype=torch.bfloat16, device_map="cuda").eval()
         out = []
         for j in jobs:
-            msg = [{"role": "user", "content": [{"type": "image", "image": i} for i in j["images"]] + [{"type": "text", "text": j["prompt"]}]}]
-            x = self.proc.apply_chat_template(msg, tokenize=True, add_generation_prompt=True, return_dict=True, return_tensors="pt").to("cuda")
+            msg = [{"role": "user", "content": [{"type": "image"} for _ in j["images"]] + [{"type": "text", "text": j["prompt"]}]}]
+            text = self.proc.tokenizer.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
+            x = self.proc(text=text, return_tensors="pt", **({"images": j["images"]} if j["images"] else {})).to("cuda")
             with torch.inference_mode():
-                y = self.hf.generate(**x, max_new_tokens=j["max_tokens"], do_sample=False)
-            out.append(self.proc.batch_decode(y[:, x["input_ids"].shape[1]:], skip_special_tokens=True)[0])
+                y = self.hf.generate(**x, max_new_tokens=j["max_tokens"], do_sample=False)[:, x["input_ids"].shape[1]:]
+            out.append((self.proc.post_process_image_text_to_text(y)[0].strip(), y.shape[1] >= j["max_tokens"]))
         return out
