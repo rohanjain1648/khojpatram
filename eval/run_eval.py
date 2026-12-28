@@ -10,7 +10,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "eval")]
-from khoj.corpus import DOCS, questions  # noqa: E402
+from khoj.corpus import DOCS, pdf_path, questions  # noqa: E402
 from khoj.index import Embedder, Index  # noqa: E402
 from metrics import ci, mean, paired, score  # noqa: E402
 
@@ -32,7 +32,19 @@ def pct(x):
     return "   -  " if x is None else f"{100 * x:5.1f}%"
 
 
+def baseline_reading():
+    """The PDF text layer needs no GPU, so build it when results/ does not have it."""
+    import pymupdf
+    os.makedirs(os.path.join(RES, "readings"), exist_ok=True)
+    with open(os.path.join(RES, "readings", "pdf_text.jsonl"), "w", encoding="utf8", newline="\n") as f:
+        for d in DOCS:
+            with pymupdf.open(pdf_path(d)) as pdf:
+                f.writelines(json.dumps({"doc": d, "page": i + 1, "text": p.get_text()}, ensure_ascii=False) + "\n" for i, p in enumerate(pdf))
+
+
 def main():
+    if rows("readings/pdf_text.jsonl") is None:
+        baseline_reading()
     qs = questions()
     with open(os.path.join(ROOT, "eval", "questions_hi.json"), encoding="utf8") as f:
         hi = json.load(f)

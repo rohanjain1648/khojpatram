@@ -32,7 +32,7 @@ This is search only, with the text stored in the PDF as the reader (our baseline
 
 ```bash
 pip install -r requirements.txt
-python eval/run_eval.py                 # scores the recorded Patram outputs in results/, no GPU needed
+python eval/run_eval.py                 # builds the PDF-text baseline and scores it, plus any Patram outputs in results/. No GPU needed
 ```
 
 To regenerate every Patram output, use a 24 GB+ GPU. The easiest way is the [Colab notebook](https://colab.research.google.com/github/rohanjain1648/khojpatram/blob/main/notebook/khojpatram_colab.ipynb). On your own machine, accept the terms at [bharatgenai/Patram1.5-7B](https://huggingface.co/bharatgenai/Patram1.5-7B), start its vLLM server, then:
